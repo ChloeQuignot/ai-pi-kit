@@ -1,4 +1,4 @@
-# ai4dev-pi-kit
+# ai-pi-kit
 
 Docker Sandboxes kit for the Pi coding agent ([pi.dev](https://pi.dev)), which
 is not one of the agents `sbx` runs out of the box. The kit is a
@@ -10,8 +10,14 @@ Anthropic credentials. [pi-sandbox](https://github.com/carderne/pi-sandbox) is
 unrelated too: it is a Pi extension that wraps bash commands with
 `bwrap` or `sandbox-exec` on the host.
 
+This kit was cloned from the
+[AI-for-dev](https://github.com/AI-for-dev/ai4dev-pi-kit) project, which was
+originally set up for a training session on harnesses. It has been adapted to
+use the Albert API (DINUM) and the ILaaS API (through Aristote, Université
+Paris-Saclay), for I2BC staff.
+
 ```
-ai4dev-pi-kit
+ai-pi-kit
 ├── spec.yaml
 └── files/home/.pi/agent/settings.json
 ```
@@ -22,6 +28,13 @@ Follow https://docs.docker.com/ai/sandboxes/install/, then:
 
 ```bash
 sbx login
+```
+
+NB: on recent `sbx` versions, the login is not required - it is an experimental
+feature, enabled with:
+
+```bash
+sbx settings set feature.optional-login "{\"enabled\":true,\"variant\":\"\",\"variantPayload\":\"\"}"
 ```
 
 Last checked against sbx 0.45.1. The kit needs 0.42.1 or later: older
