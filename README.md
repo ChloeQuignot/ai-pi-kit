@@ -55,38 +55,42 @@ sandbox:
 `settings.json` declares one Pi package:
 
 ```json
-"packages": ["npm:@ai-for-dev/providers"]
+"packages": ["git:github.com/ChloeQuignot/ai-providers@main"]
 ```
 
-Pi installs it from npm the first time it starts.
-[@ai-for-dev/providers](https://github.com/AI-for-dev/providers) registers the
+Pi clones it from GitHub the first time it starts, then runs a
+dependency-free `npm install` in the clone.
+[ai-providers](https://github.com/ChloeQuignot/ai-providers) registers the
 two providers used in the course:
 
 | Provider | Server | Key |
 | --- | --- | --- |
-| `ia4dev-ilaas` | `https://devllm.ilaas.fr/v1` | `ILAAS_API_KEY` |
-| `ia4dev-gricad` | `https://ia4dev-owui.univ-grenoble-alpes.fr/api` | `GRICAD_API_KEY` |
+| `ilaas-aristote` | `https://llm.aristote.education` | `ILAAS_API_KEY` |
+| `albert` | `https://albert.api.etalab.gouv.fr/v1` | `ALBERT_API_KEY` |
 
 The package asks each server for its model list at startup, when you open
 `/model` and after `/login`. It also holds the context window, the vision flag
 and the reasoning settings measured for each model. A model the package does
 not know stays usable and takes the context window the server reports.
 
-Pi opens on `gemma-4-31b` from `ia4dev-ilaas`, thinking level high. `/model`
-switches to anything else your key reaches.
+Pi opens on `gemma-4-31b` from `ilaas-aristote`, thinking level high.
+`/model` switches to anything else your key reaches.
 
-`npm:@ai-for-dev/providers` resolves to whatever npm serves the first time a
-sandbox runs it, so two sandboxes a release apart can see different models.
-Pin the version to make them comparable:
+`@main` follows the fork's default branch, so two sandboxes a week apart can
+run two different versions of the package. Pin a branch or a release tag to
+make them comparable:
 
 ```json
-"packages": ["npm:@ai-for-dev/providers@0.4.1"]
+"packages": ["git:github.com/ChloeQuignot/ai-providers@v0.5.0"]
 ```
 
+The tags that exist today (`v0.4.1` and earlier) predate the fork and still
+carry the old `devllm.ilaas.fr`/GRICAD providers: do not pin them.
+
 The kit's one `setup.install` command writes the sandbox proxy into
-`~/.npmrc` when the sandbox is created. The npm that Pi spawns inherits
-`HTTP_PROXY` from the environment, but a shell opened with `sbx exec` does
-not, so `pi install npm:...` would fail there without it.
+`~/.npmrc` when the sandbox is created. The git clone and the npm install Pi
+spawns inherit `HTTP_PROXY` from the environment, but a shell opened with
+`sbx exec` does not, so `pi install npm:...` would fail there without it.
 
 ## 4. Register the provider keys
 
@@ -94,12 +98,12 @@ Each secret name matches a `service:` id declared by the kit, and the kit
 names each one after the provider it feeds:
 
 ```bash
-sbx secret set ia4dev-ilaas
-sbx secret set ia4dev-gricad
+sbx secret set ilaas-aristote
+sbx secret set albert
 ```
 
-Only `ia4dev-ilaas` is `required: true`. A sandbox starts with the ILAAS key
-alone, and `ia4dev-gricad` then lists no model.
+Only `ilaas-aristote` is `required: true`. A sandbox starts with the ILaaS
+key alone, and `albert` then lists no model.
 
 On the first interactive run, `sbx` asks you to approve the credential binding
 (required for third-party kits on `schemaVersion: "2"`). `sbx create` and
@@ -109,12 +113,12 @@ sentinel, and the first model call fails with a `401`. Write the bindings in
 
 ```yaml
 bindings:
-  ia4dev-ilaas:
+  ilaas-aristote:
     apiKey:
-      domains: [devllm.ilaas.fr]
-  ia4dev-gricad:
+      domains: [llm.aristote.education]
+  albert:
     apiKey:
-      domains: [ia4dev-owui.univ-grenoble-alpes.fr]
+      domains: [albert.api.etalab.gouv.fr]
 ```
 
 ## 5. Set the network policy
@@ -127,10 +131,11 @@ sbx policy init deny-all
 
 The kit's own `permissions.network.allow` list layers on top, for its
 sandboxes only. It must include every domain a credential is injected into:
-`sbx` does not allow those implicitly, so without `devllm.ilaas.fr` and
-`ia4dev-owui.univ-grenoble-alpes.fr` in the list every model call is refused.
-`registry.npmjs.org` is where Pi fetches `@ai-for-dev/providers`, and what
-`pi install npm:...` needs afterwards.
+`sbx` does not allow those implicitly, so without `llm.aristote.education` and
+`albert.api.etalab.gouv.fr` in the list every model call is refused.
+`github.com` is where Pi clones the ai-providers package on first start, and
+`registry.npmjs.org` serves the npm install Pi runs in the clone and any
+later `pi install npm:...`.
 
 ## 6. Run
 

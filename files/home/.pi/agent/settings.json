@@ -1,7 +1,7 @@
 {
   "theme": "dark",
-  "defaultProvider": "ia4dev-ilaas",
+  "defaultProvider": "ilaas-aristote",
   "defaultModel": "gemma-4-31b",
   "defaultThinkingLevel": "high",
-  "packages": ["npm:@ai-for-dev/providers"]
+  "packages": ["git:github.com/ChloeQuignot/ai-providers@main"]
 }
