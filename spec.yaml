@@ -28,6 +28,13 @@ environment:
     PI_SKIP_VERSION_CHECK: "1"
     PI_TELEMETRY: "0"
     NODE_OPTIONS: "--disable-warning=UNDICI-EHPA"
+    # pi cannot tell it is behind an SSH hop: the sandbox carries no SSH
+    # markers, so its OSC 52 fallback (the client terminal's clipboard) never
+    # fires on its own. This forces it, so in-TUI copy works on headless
+    # hosts, where the host-clipboard bridge has no display to write to.
+    # On a local GUI host the bridge copy still happens first and the
+    # OSC 52 echo of the same text is redundant but harmless.
+    PI_CLIPBOARD_OSC52: "1"
 
 setup:
   install:

@@ -22,20 +22,96 @@ ai-pi-kit
 └── files/home/.pi/agent/settings.json
 ```
 
-## 1. Install sbx
+## Setup
 
-Follow https://docs.docker.com/ai/sandboxes/install/, then:
+Follow the setps below to set up on your machine (only do this once).
+
+### 1. Install sbx
+
+Follow https://docs.docker.com/ai/sandboxes/install/ (you can install sbx without docker engine).
+Then login with:
 
 ```bash
 sbx login
 ```
 
-NB: on recent `sbx` versions, the login is not required - it is an experimental
-feature, enabled with:
+Or try the new no-login feature in recent versions of `sbx` (experimental) with:
 
 ```bash
 sbx settings set feature.optional-login "{\"enabled\":true,\"variant\":\"\",\"variantPayload\":\"\"}"
 ```
+
+### 2. Register the provider keys
+
+Each secret name matches a `service:` id declared by the kit, and the kit
+names each one after the provider it feeds. This project was set up to use 
+Albert API (DINUM) and Aristote's ILaaS API (Univ. Paris-Saclay). Add the 
+API keys to sbx secrets with the following commands:
+
+```bash
+sbx secret set ilaas-aristote # required
+sbx secret set albert         # optional
+```
+
+This should generate `~/.config/sbx/credentials.yaml`, which should look like
+this:
+
+```yaml
+bindings:
+  ilaas-aristote:
+    apiKey:
+      domains: [llm.aristote.education]
+  albert:
+    apiKey:
+      domains: [albert.api.etalab.gouv.fr]
+```
+
+### 3. Set the network policy
+
+Required once, before the first sandbox, and applies to all of them:
+
+```bash
+sbx policy init deny-all
+```
+
+### 4. Clone this repo somewhere convenient
+
+```bash
+git clone https://github.com/ChloeQuignot/ai-pi-kit.git $HOME/ai-pi-kit
+sbx kit validate $HOME/ai-pi-kit
+```
+
+## Running a sandbox
+
+Move to your project dir and run:
+
+```bash
+sbx run $HOME/ai-pi-kit [--name <myname>]
+```
+
+This will open a Pi window. NB: the Warning message "No models available" is
+normal. The model list will be refreshed once you surf the model list with
+`/model`.
+
+To exit Pi, Ctrl+C twice or `/quit`. 
+
+Anytime you want to go back into the sandbox, you can run 
+`sbx run $HOME/ai-pi-kit` in your project dir again. However, the conversation
+history will be reset.
+
+Useful sandbox commands:
+
+```bash
+sbx list                   # lists all sandboxes
+sbx purge                  # remove sandboxes that aren't running
+sbx rm <name>              # remove sandbox named <name> (see sbx list)
+sbx exec -it <name> bash   # to run a shell within sandbox named <name>
+sbx --help                 # for more commands
+```
+
+## Initial project description
+
+## 1. Sbx
 
 Last checked against sbx 0.45.1. The kit needs 0.42.1 or later: older
 releases accept `scheme: bearer` in `sbx kit validate` but the proxy then
@@ -63,7 +139,7 @@ sandbox:
   image: docker.io/sbx/pi-image@sha256:<digest>
 ```
 
-## 3. The course models
+## 3. Albert and ILaaS models
 
 `settings.json` declares one Pi package:
 
@@ -74,7 +150,7 @@ sandbox:
 Pi clones it from GitHub the first time it starts, then runs a
 dependency-free `npm install` in the clone.
 [ai-providers](https://github.com/ChloeQuignot/ai-providers) registers the
-two providers used in the course:
+two providers available for I2BC staff:
 
 | Provider | Server | Key |
 | --- | --- | --- |
@@ -105,7 +181,7 @@ The kit's one `setup.install` command writes the sandbox proxy into
 spawns inherit `HTTP_PROXY` from the environment, but a shell opened with
 `sbx exec` does not, so `pi install npm:...` would fail there without it.
 
-## 4. Register the provider keys
+## 4. Provider keys
 
 Each secret name matches a `service:` id declared by the kit, and the kit
 names each one after the provider it feeds:
@@ -158,10 +234,43 @@ cd ~/your-project
 sbx run ~/path/to/ai4dev-pi-kit
 ```
 
+## 7. Copy & paste
+
+Text **paste** into Pi works everywhere: your terminal sends the text to the
+sandbox as plain input, no clipboard is involved.
+
+**Copy** from inside Pi (`/copy` or the copy keybinding) has to get text out
+of the microVM, and the route depends on the host:
+
+- **GUI host** (Wayland or X11): enable the host clipboard bridge once, from
+  a terminal inside the graphical session:
+
+  ```bash
+  sbx settings set clipboard.textCopy true
+  ```
+
+  Add `sbx settings set clipboard.imagePaste true` as well if you want
+  screenshot paste with Ctrl+V. If the sbx daemon was first started without a
+  display session (an SSH shell, a service at boot), it has no access to the
+  host clipboard and every copy fails with `failed to write host clipboard
+  (HTTP 500)`; restart it from the GUI terminal: `sbx daemon restart`. Before
+  the bridge is enabled the write is refused with a 403 and Pi reports the
+  misleading `Clipboard unavailable: install wl-clipboard ...`.
+
+- **Headless host** (SSH, console): there is no host clipboard, so the bridge
+  can never work there. `spec.yaml` sets `PI_CLIPBOARD_OSC52=1`, which makes
+  Pi emit the copy as OSC 52 after its bridge attempt: your *client*
+  terminal writes it to your local clipboard (the shim's error line may flash
+  first — cosmetic). That terminal must accept OSC 52 clipboard writes (kitty,
+  Ghostty, WezTerm, foot, iTerm2, Windows Terminal — not GNOME Terminal),
+  which over SSH usually requires explicitly allowing *remote* clipboard
+  access. Limit: roughly 75 KiB of text per copy.
+
 ## What else the kit sets
 
-`spec.yaml` puts three variables in the sandbox: `PI_SKIP_VERSION_CHECK=1`,
-`PI_TELEMETRY=0` and `NODE_OPTIONS=--disable-warning=UNDICI-EHPA`.
+`spec.yaml` puts four variables in the sandbox: `PI_SKIP_VERSION_CHECK=1`,
+`PI_TELEMETRY=0`, `NODE_OPTIONS=--disable-warning=UNDICI-EHPA` and
+`PI_CLIPBOARD_OSC52=1` (see section 7).
 
 It also appends a note to `AGENTS.md`, so the agent knows it is working in a
 microVM where `sudo` needs no password, Docker runs inside the VM, outbound
