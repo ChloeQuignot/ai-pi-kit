@@ -92,3 +92,5 @@ permissions:
       - pypi.org
       - files.pythonhosted.org
       - pi.dev
+      - release-assets.githubusercontent.com
+      - conda.anaconda.org
