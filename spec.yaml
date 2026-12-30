@@ -23,6 +23,12 @@ agentInstructions:
     par une allowlist: un domaine non autorise echoue, ce n'est pas une panne
     reseau. La cle du provider n'est pas dans la VM, seule une sentinelle l'est.
 
+    ## Fin de tache
+
+    Ne declare pas la tache terminee tant que toutes les etapes demandees ne
+    sont pas executees et verifiees. Si tu dois t'arreter avant la fin, dis
+    explicitement ce qu'il reste a faire.
+
 environment:
   variables:
     PI_SKIP_VERSION_CHECK: "1"

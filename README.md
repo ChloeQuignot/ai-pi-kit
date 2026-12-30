@@ -19,7 +19,9 @@ Paris-Saclay), for I2BC staff.
 ```
 ai-pi-kit
 ├── spec.yaml
-└── files/home/.pi/agent/settings.json
+└── files/home/.pi/agent/
+    ├── settings.json
+    └── extensions/empty-stop-guard.ts
 ```
 
 ## Setup
